@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Windows XP - Qazaq Ultimate Edition</title>
+    <style>
+        /* --- ШРИФТЫ И КУРСОРЫ --- */
+        @import url('https://fonts.googleapis.com/css2?family=Tahoma:wght@400;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap'); /* Для дисплея Winamp */
+
+        :root {
+           --xp-blue: #245edb;
+           --xp-green: #3c8d3c;
+           --winamp-gold: #d4c692;
+           --winamp-face: #282828;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Tahoma', sans-serif;
+            user-select: none;
+            /* Пейзаж Алатау вместо холмов Bliss */
+            background: url('https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Kolsay_Lake.jpg/1200px-Kolsay_Lake.jpg') no-repeat center center fixed;
+            background-size: cover;
+            /* Классический курсор XP */
+            cursor: url('https://archive.org/download/WindowsXPCursors/Windows%20XP%20Cursors/Arrow.cur'), auto;
+        }
+        
+        /* Курсор руки для ссылок */
+        a, button, .desktop-icon, .start-button, .wa-btn, .wa-track, .menu-item, .window-controls div {
+             cursor: url('https://archive.org/download/WindowsXPCursors/Windows%20XP%20Cursors/Help.cur'), pointer; 
+        }
+
+        /* --- ЭКРАН ЗАГРУЗКИ (BOOT SCREEN) --- */
+        #boot-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+        .boot-logo {
+            font-size: 40px;
+            font-weight: bold;
+            margin-bottom: 50px;
+        }
+        .boot-logo span { color: #FF6600; } /* Оранжевый цвет в лого */
+        .boot-loader-box {
+            width: 250px;
+            height: 20px;
+            border: 2px solid #555;
+            padding: 2px;
+            background: #111;
+        }
+        .boot-loader-bar {
+            width: 0%;
+            height: 100%;
+            /* Знаменитые синие кубики загрузки */
+            background: repeating-linear-gradient(90deg, #245edb, #245edb 10px, #000 10px, #000 15px);
+            animation: bootLoad 4s linear forwards;
+        }
+        @keyframes bootLoad { 100% { width: 100%; } }
+
+
+        /* --- РАБОЧИЙ СТОЛ И ИКОНКИ --- */
+        .desktop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, 80px);
+            grid-auto-rows: 100px;
+            gap: 10px;
+            padding: 20px;
+            position: absolute;
+            top: 0; left: 0;
+            height: calc(100% - 30px); /* Минус таскбар */
+            z-index: 1;
+        }
+
+        .desktop-icon {
+            width: 70px;
+            text-align: center;
+            cursor: pointer;
+            color: white;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .desktop-icon:hover .icon-img { opacity: 0.8; }
+        .desktop-icon .icon-img {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 5px;
+            filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.5));
+        }
+        .icon-text {
+            font-size: 11px;
+            line-height: 1.2;
+            padding: 2px;
+            background: transparent;
+        }
+        /* Эффект выделения при клике */
+        .desktop-icon:active .icon-img { transform: translate(1px, 1px); }
+        .desktop-icon.selected .icon-text {
+            background-color: #0b61ff;
+            border: 1px dotted #fff;
+        }
+
+        /* --- ОКНА ПРОВОДНИКА (EXPLORER STYLE) --- */
+        .xp-window {
+            position: absolute;
+            background: #ece9d8;
+            border: 3px solid #0055ea;
+            border-top: none;
+            box-shadow: 2px 2px 10px rgba(0,0,0,0.4);
+            display: none; /* Скрыты по умолчанию */
+            flex-direction: column;
+            z-index: 200;
+            min-width: 400px;
+            min-height: 300px;
+        }
+        .xp-titlebar {
+            background: linear-gradient(to bottom, #0058ee 0%, #3593ff 4%, #288ef7 50%, #0055ea 96%, #004ce5 100%);
+            height: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 5px 0 10px;
+            color: white;
+            font-weight: bold;
+            text-shadow: 1px 1px 1px rgba(0,0,0,0.5);
+        }
+        .window-controls { display: flex; gap: 2px; }
+        .window-controls div {
+            width: 22px; height: 22px;
+            border: 1px solid white;
+            border-radius: 3px;
+            display: flex; justify-content: center; align-items: center;
+            font-family: sans-serif; font-size: 14px;
+            background: linear-gradient(to bottom, #5278fc, #0039a5);
+        }
+        .btn-close { background: linear-gradient(to bottom, #e75e4e, #c23423) !important; }
+
+        .xp-content {
+            flex-grow: 1;
+            padding: 10px;
+            background: white;
+            border-top: 2px solid #ece9d8;
+            overflow: auto;
+            display: flex;
+            gap: 15px; flex-wrap: wrap;
+        }
+        /* Иконки внутри окна */
+        .folder-item {
+            display: flex; flex-direction: column; align-items: center; width: 80px; text-align: center; font-size: 11px; color: black;
+        }
+        .folder-item img { width: 48px; height: 48px; }
+
+
+        /* --- СУПЕР-ДЕТАЛИЗИРОВАННЫЙ WINAMP --- */
+        #winamp {
+            position: absolute;
+            top: 80px; left: 300px;
+            width: 275px;
+            height: 116px; /* Точная высота */
+            background-color: var(--winamp-face);
+            /* Имитация оригинального скина градиентами и тенями */
+            border-top: 1px solid #595959; border-left: 1px solid #595959;
+            border-right: 1px solid #1a1a1a; border-bottom: 1px solid #1a1a1a;
+            box-shadow: inset 1px 1px 0 #8b8b8b, inset -1px -1px 0 #303030, 4px 4px 8px rgba(0,0,0,0.4);
+            z-index: 100;
+            display: flex; flex-direction: column;
+            image-rendering: pixelated;
+        }
+
+        .wa-titlebar {
+            height: 14px;
+            /* Градиент заголовка Winamp */
+            background: linear-gradient(90deg, #000000 0%, #d4c692 5%, #d4c692 95%, #000000 100%);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 4px; cursor: grab;
+            color: #000; font-size: 9px; font-weight: bold; letter-spacing: 1px;
+        }
+        .wa-title-btns div { width: 9px; height: 9px; background: #595959; border: 1px solid #000; margin-left: 2px; cursor: pointer;}
+        
+        .wa-main-area {
+            display: flex; height: 100%; padding: 5px; gap: 5px; position: relative;
+        }
+        
+        /* Левая часть: Дисплей */
+        .wa-display-section { width: 160px; display: flex; flex-direction: column; gap: 5px; }
+        
+        .wa-screen-frame {
+            background: #000;
+            border-top: 1px solid #1a1a1a; border-left: 1px solid #1a1a1a;
+            border-bottom: 1px solid #595959; border-right: 1px solid #595959;
+            height: 45px;
+            padding: 3px;
+            display: flex;
+        }
+        
+        .wa-time-box {
+            width: 50%; display: flex; flex-direction: column; justify-content: center;
+        }
+        .wa-time {
+            color: #00e500; font-family: 'VT323', monospace; font-size: 34px; line-height: 34px; letter-spacing: -2px;
+            cursor: pointer; /* Клик меняет режим времени */
+        }
+        .wa-status-icons { display: flex; gap: 2px; margin-top: 2px;}
+        .wa-status-icon { width: 8px; height: 8px; background: #333; border: 1px solid #000;}
+        .wa-status-icon.on { background: #00e500; }
+
+        .wa-visualizer {
+            width: 50%; height: 100%; display: flex; align-items: flex-end; gap: 1px; background: #111;
+            border: 1px solid #333;
+        }
+        .wa-bar {
+            width: 4px;
+            background: linear-gradient(to top, #00e500 0%, #ffff00 60%, #ff0000 100%);
+            height: 2px;
+            transition: height 0.05s ease-in-out;
+        }
+
+        .wa-info-marquee {
+            background: #000; color: #00e500; font-family: 'Arial', sans-serif; font-size: 9px;
+            white-space: nowrap; overflow: hidden; padding: 2px;
+            border-top: 1px solid #1a1a1a; border-left: 1px solid #1a1a1a;
+            border-bottom: 1px solid #595959; border-right: 1px solid #595959;
+        }
+        
+        /* Правая часть: Кнопки и Слайдеры */
+        .wa-controls-section { flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between;}
+        
+        .wa-sliders { display: flex; flex-direction: column; gap: 5px; }
+        .wa-slider-row { display: flex; align-items: center; font-size: 8px; color: var(--winamp-gold); }
+        .wa-slider-label { width: 25px; }
+        /* Кастомный слайдер */
+        input[type=range].wa-range {
+            -webkit-appearance: none; width: 100%; background: transparent;
+        }
+        input[type=range].wa-range::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; background: #1a1a1a; border: 1px solid #595959; border-bottom: 1px solid #1a1a1a;
+        }
+        input[type=range].wa-range::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 10px; width: 20px;
+            background: linear-gradient(to bottom, #d4c692, #8c8c84);
+            border: 1px solid #000; margin-top: -4px; cursor: col-resize;
+            box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #555;
+        }
+
+        .wa-main-buttons { display: flex; justify-content: space-between; margin-top: 5px; }
+        .wa-btn {
+            width: 23px; height: 18px;
+            background: linear-gradient(to bottom, #d6d6ce, #8c8c84);
+            border-top: 1px solid #fff; border-left: 1px solid #fff; border-right: 1px solid #000; border-bottom: 1px solid #000;
+            font-size: 9px; font-weight: bold; display: flex; justify-content: center; align-items: center;
+        }
+        .wa-btn:active {
+             border-top: 1px solid #000; border-left: 1px solid #000; border-right: 1px solid #fff; border-bottom: 1px solid #fff;
+             background: #8c8c84;
+        }
+        .wa-btn-big { width: 30px; height: 22px; }
+        
+        /* Плейлист (отдельное окно, пристыковано снизу) */
+        #wa-playlist-window {
+            position: absolute; top: 116px; left: 0; width: 275px; height: 150px;
+            background: var(--winamp-face); border: 1px solid #595959; z-index: 99;
+            display: flex; flex-direction: column;
+            box-shadow: 4px 4px 8px rgba(0,0,0,0.4);
+        }
+        .wa-pl-content {
+            background: #000; color: #00e500; font-family: 'VT323', monospace; font-size: 12px;
+            flex-grow: 1; overflow-y: scroll; padding: 2px;
+            border: 2px inset #333; margin: 5px;
+        }
+        .wa-track { padding: 1px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wa-track.active { background: #00e500; color: #000; }
+        /* Кастомный скроллбар */
+        .wa-pl-content::-webkit-scrollbar { width: 10px; background: #282828; }
+        .wa-pl-content::-webkit-scrollbar-thumb { background: #d4c692; border: 1px solid #000; box-shadow: inset 1px 1px 0 #fff; }
+
+
+        /* --- ПАНЕЛЬ ЗАДАЧ (TASKBAR) И МЕНЮ ПУСК --- */
+        .taskbar {
+            position: absolute; bottom: 0; width: 100%; height: 30px;
+            background: linear-gradient(to bottom, #245edb 0%, #3f8cf3 9%, #245edb 18%, #245edb 92%, #1941a5 100%);
+            border-top: 1px solid #4a80f6;
+            display: flex; align-items: center; justify-content: space-between;
+            z-index: 9999; padding: 0;
+        }
+
+        .start-button {
+            width: 100px; height: 100%;
+            background: linear-gradient(to bottom, #3c8d3c 0%, #46aa46 10%, #3c8d3c 90%, #285e28 100%);
+            border-radius: 0 10px 10px 0;
+            color: white; font-style: italic; font-weight: bold; font-size: 14px;
+            display: flex; align-items: center; padding-left: 10px;
+            text-shadow: 1px 1px 1px rgba(0,0,0,0.5); cursor: pointer;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.3);
+            transition: filter 0.1s;
+        }
+        .start-button:hover { filter: brightness(1.1); }
+        .start-button:active { box-shadow: inset 0 2px 5px rgba(0,0,0,0.6); padding-top: 2px; }
+        .start-button img { width: 18px; margin-right: 5px; filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.5)); }
+
+        /* Область уведомлений (Трей) */
+        .tray {
+            background: #1290e7; border-left: 1px solid #104e8b;
+            height: 100%; padding: 0 10px; display: flex; align-items: center; gap: 5px;
+            color: white; font-size: 11px; box-shadow: inset 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        .tray img { height: 16px; }
+        
+        /* МЕНЮ ПУСК (СКРЫТО) */
+        #start-menu {
+            position: absolute; bottom: 30px; left: 0;
+            width: 380px; height: 480px;
+            background: #fff;
+            border: 2px solid #004ce5; border-bottom: none;
+            border-top-right-radius: 10px; border-top-left-radius: 10px;
+            display: none; /* Скрыто */
+            flex-direction: column;
+            box-shadow: 4px 4px 10px rgba(0,0,0,0.6);
+            z-index: 9998;
+        }
+        .start-header {
+            background: linear-gradient(to bottom, #0058ee, #004ce5);
+            height: 60px; border-top-right-radius: 8px; border-top-left-radius: 8px;
+            display: flex; align-items: center; padding: 10px; color: white; font-weight: bold;
+        }
+        .user-avatar { width: 40px; height: 40px; border: 2px solid white; border-radius: 4px; margin-right: 10px; background: url('https://win98icons.alexmeub.com/icons/png/users-3.png') center/cover;}
+        
+        .start-body { flex-grow: 1; display: flex; border-top: 2px solid #ea7b17; }
+        .start-left { width: 50%; background: white; padding: 10px; display: flex; flex-direction: column; gap: 5px;}
+        .start-right { width: 50%; background: #cde4fc; padding: 10px; border-left: 1px solid #aebfd6; display: flex; flex-direction: column; gap: 5px;}
+        
+        .menu-item { display: flex; align-items: center; padding: 5px; font-size: 12px; color: #333; }
+        .menu-item:hover { background: #316ac5; color: white; }
+        .menu-item img { width: 24px; height: 24px; margin-right: 8px; }
+        .menu-divider { height: 1px; background: #d3d3d3; margin: 5px 0; }
+        
+        .start-footer {
+             background: linear-gradient(to bottom, #0058ee, #004ce5);
+             height: 40px; display: flex; justify-content: flex-end; align-items: center; padding-right: 10px; color: white; font-size: 12px;
+        }
+
+        /* Контекстное меню (Правка клик) */
+        #context-menu {
+            position: absolute; background: #fff; border: 1px solid #aca899;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3); display: none; z-index: 10000;
+            padding: 2px; min-width: 150px;
+        }
+        .ctx-item { padding: 4px 20px 4px 25px; font-size: 11px; color: black; position: relative;}
+        .ctx-item:hover { background: #316ac5; color: white; }
+        .ctx-divider { height: 1px; background: #aca899; margin: 2px 0; }
+
+    </style>
+</head>
+<body>
+
+    <audio id="snd-startup" src="https://www.myinstants.com/media/sounds/windows-xp-startup.mp3" preload="auto"></audio>
+    <audio id="snd-error" src="https://www.myinstants.com/media/sounds/windows-xp-error.mp3" preload="auto"></audio>
+    <audio id="snd-click" src="https://www.myinstants.com/media/sounds/click_2.mp3" preload="auto"></audio>
+
+
+    <div id="boot-screen">
+        <div class="boot-logo"> Microsoft <br> <span>Windows</span> XP </div>
+        <div class="boot-loader-box">
+            <div class="boot-loader-bar"></div>
+        </div>
+    </div>
+
+    <div id="context-menu">
+        <div class="ctx-item">Arrange Icons By</div>
+        <div class="ctx-item">Refresh</div>
+        <div class="ctx-divider"></div>
+        <div class="ctx-item">Paste</div>
+        <div class="ctx-item">Paste Shortcut</div>
+        <div class="ctx-divider"></div>
+        <div class="ctx-item">New</div>
+        <div class="ctx-divider"></div>
+        <div class="ctx-item">Properties</div>
+    </div>
+
+    <div id="mycomp-window" class="xp-window" style="top:100px; left:100px;">
+        <div class="xp-titlebar" id="mycomp-drag">
+            <div style="display:flex; align-items:center;"><img src="https://win98icons.alexmeub.com/icons/png/computer_explorer-0.png" width="16" style="margin-right:5px;">Мой Компьютер</div>
+            <div class="window-controls">
+                <div>_</div>
+                <div>□</div>
+                <div class="btn-close" onclick="closeWindow('mycomp-window')">X</div>
+            </div>
+        </div>
+        <div class="xp-content">
+            <div class="folder-item">
+                <img src="https://win98icons.alexmeub.com/icons/png/hard_disk_drive-3.png">
+                <div>Локальный диск (C:)</div>
+            </div>
+            <div class="folder-item">
+                 <img src="https://win98icons.alexmeub.com/icons/png/hard_disk_drive-3.png">
+                <div>Локальный диск (D:)</div>
+            </div>
+             <div class="folder-item">
+                <img src="https://win98icons.alexmeub.com/icons/png/cd_rom_drive-1.png">
+                <div>CD-RW Дисковод (E:)</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="desktop-grid">
+        <div class="desktop-icon" ondblclick="openWindow('mycomp-window')">
+            <img class="icon-img" src="https://win98icons.alexmeub.com/icons/png/computer_explorer-4.png" alt="">
+            <div class="icon-text">Мой Компьютер</div>
+        </div>
+        <div class="desktop-icon" ondblclick="playError()">
+            <img class="icon-img" src="https://win98icons.alexmeub.com/icons/png/directory_closed-4.png" alt="">
+            <div class="icon-text">Мои Документы</div>
+        </div>
+         <div class="desktop-icon" ondblclick="playError()">
+            <img class="icon-img" src="https://win98icons.alexmeub.com/icons/png/recycle_bin_full-4.png" alt="">
+            <div class="icon-text">Корзина</div>
+        </div>
+         <div class="desktop-icon">
+            <img class="icon-img" src="https://win98icons.alexmeub.com/icons/png/msie2-2.png" alt="">
+            <div class="icon-text">Internet Explorer</div>
+        </div>
+
+        <div class="desktop-icon" ondblclick="playError()">
+             <img class="icon-img" src="https://win98icons.alexmeub.com/icons/png/directory_open_file_mydocs-4.png" alt="">
+            <div class="icon-text">Той әндері 2005</div>
+        </div>
+        <div class="desktop-icon" ondblclick="playError()">
+             <img class="icon-img" src="https://win98icons.alexmeub.com/icons/png/directory_open_file_mydocs-4.png" alt="">
+            <div class="icon-text">Ретро КазССР</div>
+        </div>
+        <div class="desktop-icon" id="winamp-icon" ondblclick="toggleWinampVisibility()">
+             <img class="icon-img" src="https://www.vhv.rs/dpng/d/435-4356662_winamp-icon-png-transparent-png.png" alt="">
+            <div class="icon-text">Winamp</div>
+        </div>
+
+        <div class="desktop-icon" ondblclick="playError()">
+             <img class="icon-img" src="https://win98icons.alexmeub.com/icons/png/game_mine_1-0.png" alt="">
+            <div class="icon-text">Сапер</div>
+        </div>
+         <div class="desktop-icon" ondblclick="playError()">
+             <img class="icon-img" src="https://iconarchive.com/download/i109029/wikipedia/flags/KZ-Kazakhstan-Flag.ico" alt="" style="width:40px; height:40px; margin-top:4px;">
+            <div class="icon-text">Qazaq History.doc</div>
+        </div>
+    </div>
+
+
+    <div id="winamp">
+        <div class="wa-titlebar" id="wa-drag-handle">
+            <span>WINAMP 2.91</span>
+            <div class="wa-title-btns">
+                <div onclick="toggleWinampVisibility()">_</div> <div>X</div> </div>
+        </div>
+        
+        <div class="wa-main-area">
+            <div class="wa-display-section">
+                <div class="wa-screen-frame">
+                    <div class="wa-time-box">
+                        <div class="wa-status-icons">
+                            <div class="wa-status-icon" id="status-play"></div>
+                            <div class="wa-status-icon" style="margin-left:10px;"></div>
+                        </div>
+                        <div class="wa-time" id="wa-timer" onclick="toggleTimeMode()">00:00</div>
+                    </div>
+                    <div class="wa-visualizer" id="visualizer">
+                        </div>
+                </div>
+                 <div class="wa-info-marquee">
+                    <marquee scrollamount="3" scrolldelay="100" id="wa-marquee">*** WINAMP QAZAQ ULTIMATE EDITION *** READY TO ROCK THE STEPPE ***</marquee>
+                </div>
+            </div>
+            
+            <div class="wa-controls-section">
+                <div class="wa-sliders">
+                    <div class="wa-slider-row">
+                        <div class="wa-slider-label">VOL</div>
+                        <input type="range" class="wa-range" min="0" max="100" value="80" oninput="setVolume(this.value)">
+                    </div>
+                    <div class="wa-slider-row">
+                        <div class="wa-slider-label">BAL</div>
+                        <input type="range" class="wa-range" min="-50" max="50" value="0">
+                    </div>
+                </div>
+                
+                <div class="wa-main-buttons">
+                    <button class="wa-btn" onclick="prevTrack()" title="Previous">|&lt;</button>
+                    <button class="wa-btn wa-btn-big" onclick="playMusic()" title="Play">▶</button>
+                    <button class="wa-btn" onclick="pauseMusic()" title="Pause">||</button>
+                    <button class="wa-btn" onclick="stopMusic()" title="Stop">■</button>
+                    <button class="wa-btn" onclick="nextTrack()" title="Next">&gt;|</button>
+                     <button class="wa-btn" title="Open File" onclick="playClick()">⏏</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="wa-playlist-window">
+            <div class="wa-titlebar" style="background: linear-gradient(90deg, #000 0%, #d4c692 5%, #d4c692 95%, #000 100%);">
+                <span>WINAMP PLAYLIST</span>
+            </div>
+            <div class="wa-pl-content" id="playlist-container">
+                </div>
+        </div>
+    </div>
+
+
+    <div id="start-menu">
+        <div class="start-header">
+            <div class="user-avatar"></div>
+            <div>Admin (Ағашка)</div>
+        </div>
+        <div class="start-body">
+            <div class="start-left">
+                <div class="menu-item">
+                    <img src="https://win98icons.alexmeub.com/icons/png/msie2-2.png"> Internet Explorer
+                </div>
+                <div class="menu-item">
+                     <img src="https://win98icons.alexmeub.com/icons/png/outlook_express-4.png"> E-mail
+                </div>
+                <div class="menu-divider"></div>
+                 <div class="menu-item" onclick="toggleWinampVisibility()">
+                     <img src="https://www.vhv.rs/dpng/d/435-4356662_winamp-icon-png-transparent-png.png"> Winamp
+                </div>
+                 <div class="menu-item">
+                     <img src="https://win98icons.alexmeub.com/icons/png/paint-4.png"> Paint
+                </div>
+                <div class="menu-item">
+                     <img src="https://win98icons.alexmeub.com/icons/png/game_solitaire-0.png"> Solitaire
+                </div>
+                 <div class="menu-divider"></div>
+                 <div class="menu-item" style="font-weight:bold;">
+                    Программы
+                     <img src="https://win98icons.alexmeub.com/icons/png/arrow_right-0.png" style="width:16px; height:16px; margin-left:auto; margin-right:0;">
+                </div>
+            </div>
+            <div class="start-right">
+                 <div class="menu-item" style="font-weight:bold;">
+                    <img src="https://win98icons.alexmeub.com/icons/png/directory_open_file_mydocs-4.png"> Мои документы
+                </div>
+                <div class="menu-item" style="font-weight:bold;">
+                    <img src="https://win98icons.alexmeub.com/icons/png/directory_closed-4.png"> Моя музыка
+                </div>
+                <div class="menu-divider"></div>
+                 <div class="menu-item">
+                     <img src="https://win98icons.alexmeub.com/icons/png/computer_explorer-4.png"> Мой Компьютер
+                </div>
+                 <div class="menu-item">
+                     <img src="https://win98icons.alexmeub.com/icons/png/network_neighborhood-4.png"> Сетевое окружение
+                </div>
+                <div class="menu-divider"></div>
+                 <div class="menu-item">
+                     <img src="https://win98icons.alexmeub.com/icons/png/settings_gear-3.png"> Панель управления
+                </div>
+                 <div class="menu-item">
+                     <img src="https://win98icons.alexmeub.com/icons/png/help_book_cool-3.png"> Справка и поддержка
+                </div>
+                 <div class="menu-item">
+                     <img src="https://win98icons.alexmeub.com/icons/png/search_file-2.png"> Поиск
+                </div>
+                 <div class="menu-item">
+                     <img src="https://win98icons.alexmeub.com/icons/png/run-3.png"> Выполнить...
+                </div>
+            </div>
+        </div>
+        <div class="start-footer">
+             <div class="menu-item" style="color:white;">
+                     <img src="https://win98icons.alexmeub.com/icons/png/key_win-3.png"> Выход
+            </div>
+             <div class="menu-item" style="color:white; background: linear-gradient(to bottom, #e75e4e, #c23423); border:1px solid #8e281d; padding: 2px 5px;">
+                     <img src="https://win98icons.alexmeub.com/icons/png/shut_down_normal-2.png"> Выключение
+            </div>
+        </div>
+    </div>
+
+
+    <div class="taskbar">
+        <div class="start-button" onclick="toggleStartMenu()">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/d/d3/Flag_of_Kazakhstan.svg" alt="KZ">
+            БАСТАУ
+        </div>
+        <div style="flex-grow:1;"></div> <div class="tray">
+            <img src="https://win98icons.alexmeub.com/icons/png/loudspeaker_rays-0.png">
+            <img src="https://win98icons.alexmeub.com/icons/png/network_cool_two_pcs-0.png">
+            <img src="https://win98icons.alexmeub.com/icons/png/eject_pc-1.png">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/ICQ_Logo.svg/1200px-ICQ_Logo.svg.png" style="filter: grayscale(30%);">
+            <span id="clock">12:00</span>
+        </div>
+    </div>
+
+<script>
+    /* =========================================
+       1. СИСТЕМНЫЕ ФУНКЦИИ (ЗАГРУЗКА, ЗВУКИ)
+       ========================================= */
+    const bootScreen = document.getElementById('boot-screen');
+    const sndStartup = document.getElementById('snd-startup');
+    const sndError = document.getElementById('snd-error');
+    const sndClick = document.getElementById('snd-click');
+
+    // Имитация загрузки (4 секунды)
+    window.onload = () => {
+        setTimeout(() => {
+            bootScreen.style.display = 'none';
+            // Браузеры блокируют автовоспроизведение звука.
+            // Звук старта сработает только если пользователь кликнул страницу во время загрузки.
+            // В реальном проекте это решается кнопкой "Войти в систему".
+            sndStartup.volume = 0.5;
+            sndStartup.play().catch(e => console.log("Нужен клик для звука"));
+            
+            initClock();
+            initWinamp();
+        }, 4000);
+    }
+
+    function playError() { sndError.currentTime=0; sndError.play(); }
+    function playClick() { sndClick.currentTime=0; sndClick.play(); }
+
+    // Выделение иконок на рабочем столе
+    document.querySelectorAll('.desktop-icon').forEach(icon => {
+        icon.addEventListener('click', function() {
+             document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
+             this.classList.add('selected');
+        });
+    });
+    
+    // Контекстное меню (Правый клик)
+    const contextMenu = document.getElementById('context-menu');
+    document.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        contextMenu.style.top = `${e.clientY}px`;
+        contextMenu.style.left = `${e.clientX}px`;
+        contextMenu.style.display = 'block';
+    });
+    document.addEventListener('click', () => contextMenu.style.display = 'none');
+
+
+    /* =========================================
+       2. УПРАВЛЕНИЕ ОКНАМИ И МЕНЮ ПУСК
+       ========================================= */
+    
+    // Меню Пуск
+    const startMenu = document.getElementById('start-menu');
+    function toggleStartMenu() {
+        playClick();
+        startMenu.style.display = startMenu.style.display === 'flex' ? 'none' : 'flex';
+    }
+    // Закрыть пуск при клике вне его
+    document.addEventListener('click', function(e) {
+        if (!startMenu.contains(e.target) && !e.target.closest('.start-button')) {
+            startMenu.style.display = 'none';
+        }
+    });
+
+    // Управление окнами (Drag & Drop и Закрытие)
+    let zIndexCounter = 200;
+    
+    function openWindow(id) {
+        playClick();
+        const win = document.getElementById(id);
+        win.style.display = 'flex';
+        win.style.zIndex = ++zIndexCounter;
+    }
+    function closeWindow(id) {
+        playClick();
+        document.getElementById(id).style.display = 'none';
+    }
+
+    // Функция перетаскивания (Generic)
+    function makeDraggable(dragHandleId, elementId) {
+        const handle = document.getElementById(dragHandleId);
+        const el = document.getElementById(elementId);
+        let isDragging = false, offsetX, offsetY;
+
+        handle.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            el.style.zIndex = ++zIndexCounter;
+            offsetX = e.clientX - el.offsetLeft;
+            offsetY = e.clientY - el.offsetTop;
+        });
+        document.addEventListener('mousemove', (e) => {
+            if(!isDragging) return;
+            el.style.left = (e.clientX - offsetX) + 'px';
+            el.style.top = (e.clientY - offsetY) + 'px';
+        });
+        document.addEventListener('mouseup', () => isDragging = false);
+    }
+
+    // Применяем перетаскивание
+    makeDraggable('wa-drag-handle', 'winamp');
+    makeDraggable('mycomp-drag', 'mycomp-window');
+
+
+    /* =========================================
+       3. ЛОГИКА WINAMP (ПЛЕЕР)
+       ========================================= */
+    // --- Плейлист (ЗАМЕНИ URL НА СВОИ!) ---
+    const playlist = [
+        { title: "Dos-Mukasan - Toi Jyry", url: "https://files.freemusicarchive.org/storage-rec/2017-06-23/Ketsa_-_04_-_Wheres_the_Love.mp3" },
+        { title: "Batyr - Otan Ana", url: "https://files.freemusicarchive.org/storage-rec/2017-06-23/Ketsa_-_08_-_Seeya.mp3" },
+        { title: "Moldanazar - Ozin Gana", url: "https://files.freemusicarchive.org/storage-rec/2022-04-13/Ketsa_-_02_-_Bumping_Steps.mp3" },
+        { title: "A'Studio - Soldat Lyubvi", url: "https://files.freemusicarchive.org/storage-rec/2017-06-23/Ketsa_-_09_-_Good_Vibe.mp3" },
+        { title: "Urker - Nauryz", url: "https://files.freemusicarchive.org/storage-rec/2017-06-23/Ketsa_-_10_-_No_Room.mp3" }
+    ];
+
+    let currentTrackIdx = 0;
+    let audio = new Audio();
+    let isPlaying = false;
+    let visInterval;
+    let showRemainingTime = false;
+
+    const waTimer = document.getElementById('wa-timer');
+    const waMarquee = document.getElementById('wa-marquee');
+    const playlistContainer = document.getElementById('playlist-container');
+    const statusPlayIcon = document.getElementById('status-play');
+    const winampEl = document.getElementById('winamp');
+
+    function initWinamp() {
+        // Генерация полос визуализатора
+        const vis = document.getElementById('visualizer');
+        for(let i=0; i<20; i++) {
+            let bar = document.createElement('div');
+            bar.className = 'wa-bar';
+            bar.style.height = '5%';
+            vis.appendChild(bar);
+        }
+        renderPlaylist();
+        loadTrack(0, false);
+    }
+    
+    function toggleWinampVisibility() {
+        playClick();
+        winampEl.style.display = winampEl.style.display === 'none' ? 'flex' : 'none';
+        if(winampEl.style.display === 'flex') winampEl.style.zIndex = ++zIndexCounter;
+    }
+
+    function renderPlaylist() {
+        playlistContainer.innerHTML = '';
+        playlist.forEach((track, idx) => {
+            let div = document.createElement('div');
+            div.className = `wa-track ${idx === currentTrackIdx ? 'active' : ''}`;
+            div.innerText = `${idx + 1}. ${track.title}`;
+            div.onclick = () => { playClick(); loadTrack(idx, true); };
+            playlistContainer.appendChild(div);
+        });
+    }
+
+    function loadTrack(idx, autoPlay) {
+        currentTrackIdx = idx;
+        audio.src = playlist[idx].url;
+        waMarquee.innerText = `*** ${playlist[idx].title} *** (128kbps MP3) *** Winamp Qazaq Edition ***`;
+        renderPlaylist();
+        if(autoPlay) playMusic();
+    }
+
+    function playMusic() {
+        playClick();
+        audio.play();
+        isPlaying = true;
+        statusPlayIcon.classList.add('on');
+        startVisualizer();
+    }
+
+    function pauseMusic() {
+        playClick();
+        audio.pause();
+        isPlaying = false;
+        statusPlayIcon.classList.remove('on');
+        stopVisualizer();
+    }
+
+    function stopMusic() {
+        playClick();
+        pauseMusic();
+        audio.currentTime = 0;
+        updateTimerDisplay();
+    }
+
+    function nextTrack() { playClick(); loadTrack((currentTrackIdx + 1) % playlist.length, true); }
+    function prevTrack() { playClick(); loadTrack((currentTrackIdx - 1 + playlist.length) % playlist.length, true); }
+    function setVolume(val) { audio.volume = val / 100; }
+
+    // Таймер и режимы времени
+    audio.ontimeupdate = updateTimerDisplay;
+    audio.onended = nextTrack;
+
+    function toggleTimeMode() {
+        playClick();
+        showRemainingTime = !showRemainingTime;
+        updateTimerDisplay();
+    }
+    
+    function updateTimerDisplay() {
+        let time = showRemainingTime ? (audio.duration - audio.currentTime) : audio.currentTime;
+        if(isNaN(time)) time = 0;
+        let min = Math.floor(time / 60);
+        let sec = Math.floor(time % 60);
+        waTimer.innerText = (showRemainingTime && time > 0 ? "-" : "") + 
+                            (min < 10 ? "0" + min : min) + ":" + (sec < 10 ? "0" + sec : sec);
+    }
+
+    // Визуализатор (фейковый, но бодрый)
+    function startVisualizer() {
+        if(visInterval) clearInterval(visInterval);
+        const bars = document.querySelectorAll('.wa-bar');
+        visInterval = setInterval(() => {
+            bars.forEach(bar => {
+                // Случайная высота + немного псевдо-физики
+                const targetH = Math.random() * 100;
+                bar.style.height = targetH + '%';
+            });
+        }, 80); // Частота обновления
+    }
+    function stopVisualizer() {
+        clearInterval(visInterval);
+        document.querySelectorAll('.wa-bar').forEach(b => b.style.height = '5%');
+    }
+
+
+    /* =========================================
+       4. ЧАСЫ В ТРЕЕ
+       ========================================= */
+    function initClock() {
+        updateClock();
+        setInterval(updateClock, 1000);
+    }
+    function updateClock() {
+        const d = new Date();
+        document.getElementById('clock').innerText = d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    }
+
+</script>
+</body>
+</html>
